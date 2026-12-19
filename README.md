@@ -1,0 +1,105 @@
+# DM40 Companion
+
+A Windows app that shows a live copy of the **Alientek DM40** multimeter screen
+over Bluetooth, with a clearly audible, configurable continuity beep (pitch,
+waveform and volume) and a visual signal.
+
+![The app in screen-only mode (demo), stepping through volts, amps, ohms, capacitance, continuity (beeping on a short) and frequency](docs/demo.gif)
+
+## Features
+
+- Live meter screen: main reading, small readouts, chart, MIN/MAX, REL,
+  battery and Bluetooth status. It scales with the window.
+- Continuity beep generated on the PC (WASAPI, about 20 ms buffer). You can set
+  the pitch (default 1000 Hz), waveform, volume, threshold (default < 67 Ω)
+  and how long the beep lasts after contact ends. Optionally the pitch rises as the resistance falls, and the
+  app can also beep on a short in diode mode.
+- Visual signal on a beep: green digits, a SHORT band and, optionally, a
+  flashing window in a colour of your choice.
+- Control the meter from the screen: the function keys, RUN/HOLD, REL and the
+  chart time scale.
+- Finds the meter's Bluetooth COM port by itself and reconnects quickly when
+  the meter comes back to the multimeter page.
+- Screen only: a small window with just the meter screen, no title bar,
+  optionally always on top.
+- Demo with a simulated meter, to try the app without a DM40.
+- Built-in help (**F1**) with short notes on the screen, the keys and
+  connecting, and an About tab with the version and credits.
+
+## Requirements
+
+- Windows 10 or 11.
+- An Alientek DM40 with Bluetooth, on the **original Alientek firmware** (tested
+  with V2.6). Firmware with the same phone-app protocol (for example
+  [opendm40](https://github.com/opendm40/opendm40)) should also work.
+- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
+  (or the SDK, to build it yourself).
+
+## Use
+
+1. Pair the meter in Windows: **Settings > Bluetooth & devices > Add device**,
+   and pick **C-0-ATK-DM40-…** (the classic Bluetooth name). The name
+   *DM40A* is the BLE name for the phone app; it does not work here.
+2. Put the meter on its multimeter page and close the phone app. The meter
+   accepts only one Bluetooth connection at a time.
+3. Start the app. It shows *Looking for the meter…* until the meter answers,
+   which can take a few seconds, and remembers the port that worked. From
+   there you can also open the connection settings or try the demo.
+
+On the screen:
+
+- **Function keys** (bottom): switch the meter's function. Press again to switch
+  between DC and AC, diode and continuity, or Hz and °C.
+- **RUN/HOLD** and **REL**: switch HOLD and REL on the meter.
+- **Time scale** (left of the chart): 160 / 320 / 640 mS per division.
+- **Main reading**: click to store the value in one of the 5 slots below it. Hold
+  for 1 second to clear the slots.
+- **Bluetooth icon**: blue while readings arrive. Click it for the connection
+  status, the port and the log.
+- **Speaker icon** or **M**: switches the app's sound on or off.
+- **Gear icon**: opens the settings (Sound, Connection). **Question mark** or
+  **F1**: opens the help. **Esc** closes the pane.
+- **Arrows icon**, **F11** or a double-click on the screen: switches between the
+  normal window and *screen only* (no title bar). In screen only you drag the
+  window by the screen and resize it at the edges.
+- **Right-click** the screen: screen only, always on top, demo, settings, help
+  and close.
+
+## Try it without a meter
+
+Click **Try the demo** while the app is looking for the meter, use
+**Settings > Connection > Try the demo**, the right-click menu, or start the
+app with `--demo`. A
+simulated meter tours the functions, starting with continuity so you hear the
+beep. Press a function key to take over. The yellow **DEMO** label
+on the chart stops the demo.
+
+Settings are stored in `%LOCALAPPDATA%\DM40Companion\settings.json`.
+
+## Build
+
+- Visual Studio 2026: open `DM40Companion.slnx` and press **F5**.
+- VS Code with C# Dev Kit: open the folder and press **F5**.
+- Command line: `dotnet build DM40Companion.slnx`, then run
+  `src/DM40Companion/bin/Debug/net10.0-windows/DM40Companion.exe`.
+- Without a meter: start with `--demo` to begin in the demo (launch profile
+  **DM40Companion (demo, no meter)**).
+- Tests: `dotnet test DM40Companion.slnx`. One test plays a short tone and needs an
+  audio device.
+
+The protocol notes and design decisions are in [CLAUDE.md](CLAUDE.md).
+
+## Credits
+
+The Bluetooth protocol is documented by the
+[opendm40](https://github.com/opendm40/opendm40) project.
+Audio output uses [NAudio](https://github.com/naudio/NAudio).
+
+Written together with [Claude Code](https://claude.com/claude-code), Anthropic's
+AI coding assistant.
+
+This project is not affiliated with or endorsed by Alientek.
+
+## License
+
+[MIT](LICENSE)

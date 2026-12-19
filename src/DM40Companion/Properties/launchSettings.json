@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "DM40Companion": {
+      "commandName": "Project"
+    },
+    "DM40Companion (demo, no meter)": {
+      "commandName": "Project",
+      "commandLineArgs": "--demo"
+    }
+  }
+}

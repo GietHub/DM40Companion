@@ -1,0 +1,33 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "DM40Companion",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/DM40Companion/bin/Debug/net10.0-windows/DM40Companion.exe",
+      "args": [],
+      "cwd": "${workspaceFolder}/src/DM40Companion",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    },
+    {
+      "name": "DM40Companion (demo, no meter)",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "${workspaceFolder}/src/DM40Companion/bin/Debug/net10.0-windows/DM40Companion.exe",
+      "args": ["--demo"],
+      "cwd": "${workspaceFolder}/src/DM40Companion",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    },
+    {
+      "name": "Attach to DM40Companion",
+      "type": "coreclr",
+      "request": "attach",
+      "processName": "DM40Companion.exe"
+    }
+  ]
+}

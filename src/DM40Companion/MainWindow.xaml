@@ -1,0 +1,623 @@
+<Window x:Class="DM40Companion.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:DM40Companion.Ui"
+        Title="DM40 Companion" Icon="/app.ico" Width="1100" Height="720" MinWidth="640" MinHeight="480"
+        WindowStartupLocation="CenterScreen" UseLayoutRounding="True">
+
+  <Window.Resources>
+    <!-- Meter screen colours (the DM40's own look) -->
+    <SolidColorBrush x:Key="ScrBg" Color="#15171B"/>
+    <SolidColorBrush x:Key="ScrTile" Color="#2A2D33"/>
+    <SolidColorBrush x:Key="ScrText" Color="#F2F2F2"/>
+    <SolidColorBrush x:Key="Orange" Color="#FF8A00"/>
+    <SolidColorBrush x:Key="Green" Color="#2FD35A"/>
+    <SolidColorBrush x:Key="Grey" Color="#9AA0A8"/>
+    <FontFamily x:Key="MeterFont">Bahnschrift</FontFamily>
+    <FontFamily x:Key="SmallFont">Consolas</FontFamily>
+    <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <!-- A function key on the meter screen; the window sets Background (blue = active). -->
+    <Style x:Key="MeterTab" TargetType="Button">
+      <Setter Property="Background" Value="{StaticResource ScrTile}"/>
+      <Setter Property="Foreground" Value="{StaticResource ScrText}"/>
+      <Setter Property="FontFamily" Value="{StaticResource MeterFont}"/>
+      <Setter Property="FontSize" Value="25"/>
+      <Setter Property="Margin" Value="2,0,2,3"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid>
+              <Border Background="{TemplateBinding Background}" CornerRadius="7"/>
+              <Border x:Name="Hover" Background="White" Opacity="0" CornerRadius="7"/>
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Opacity" Value="0.10"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Hover" Property="Opacity" Value="0.20"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- Something clickable on the meter screen (RUN/HOLD, REL, icons): looks like the screen, lights up on hover. -->
+    <Style x:Key="ScreenBtn" TargetType="Button">
+      <Setter Property="Foreground" Value="{StaticResource ScrText}"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid Background="Transparent">
+              <Border x:Name="Hover" Background="White" Opacity="0" CornerRadius="4"/>
+              <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hover" Property="Opacity" Value="0.12"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Hover" Property="Opacity" Value="0.22"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Small" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource SmallFont}"/>
+      <Setter Property="FontSize" Value="11.5"/>
+      <Setter Property="Foreground" Value="{StaticResource ScrText}"/>
+    </Style>
+
+    <!-- DC / AC / AC+DC symbols -->
+    <Geometry x:Key="DcGeo">M1 2h18M1 8h4M8 8h4M15 8h4</Geometry>
+    <Geometry x:Key="AcGeo">M1 5c3-6 6-6 9 0s6 6 9 0</Geometry>
+    <Geometry x:Key="AcDcGeo">M1 2h18M1 6h4M8 6h4M15 6h4M1 11c3-4 6-4 9 0s6 4 9 0</Geometry>
+    <!-- continuity (sound waves) and diode symbols, shown above Ω / V like on the meter -->
+    <Geometry x:Key="BeepGeo">M2 7a4 4 0 0 1 0 6M6 4a8 8 0 0 1 0 12M10 1a12 12 0 0 1 0 18</Geometry>
+    <Geometry x:Key="DiodeGeo">M1 10h6M7 3v14l11-7zM18 3v14M18 10h4</Geometry>
+
+    <!-- Settings pane -->
+    <Style x:Key="Label" TargetType="DockPanel">
+      <Setter Property="Margin" Value="0,12,0,4"/>
+      <Setter Property="LastChildFill" Value="False"/>
+    </Style>
+    <Style x:Key="Hint" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="TextWrapping" Value="Wrap"/>
+      <Setter Property="Margin" Value="0,6,0,0"/>
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+    </Style>
+    <!-- Section heading above a card (like Windows Settings) -->
+    <Style x:Key="Section" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="2,18,0,8"/>
+    </Style>
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Padding" Value="14,12"/>
+      <Setter Property="CornerRadius" Value="6"/>
+      <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+      <Setter Property="BorderThickness" Value="1"/>
+    </Style>
+
+    <!-- Settings tabs: the active tab has bright text, a light background and an accent bar underneath. -->
+    <Style x:Key="PaneTab" TargetType="TabItem">
+      <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="Padding" Value="14,8"/>
+      <Setter Property="Margin" Value="0,0,4,0"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabItem">
+            <Grid>
+              <Border x:Name="Bg" Background="Transparent" CornerRadius="5"/>
+              <ContentPresenter ContentSource="Header" Margin="{TemplateBinding Padding}"
+                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <Border x:Name="Bar" Height="3" CornerRadius="1.5" Margin="10,0" VerticalAlignment="Bottom"
+                      Background="{DynamicResource AccentFillColorDefaultBrush}" Visibility="Hidden"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
+                <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+  </Window.Resources>
+
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="*"/>
+      <ColumnDefinition Width="Auto"/>
+    </Grid.ColumnDefinitions>
+
+    <!-- ============ Stage: the meter screen, as large as the window allows ============
+         In screen-only mode (no title bar) the window is dragged by the stage; double-click switches the mode. -->
+    <Border x:Name="Stage" Background="Transparent" MouseLeftButtonDown="Stage_MouseDown">
+      <Border.ContextMenu>
+        <ContextMenu Opened="StageMenu_Opened">
+          <MenuItem x:Name="MenuChromeless" Header="Screen only (no title bar)" InputGestureText="F11" IsCheckable="True" Click="Chromeless_Click"/>
+          <MenuItem x:Name="MenuTopmost" Header="Always on top" IsCheckable="True" Click="Topmost_Click"/>
+          <Separator/>
+          <MenuItem x:Name="MenuDemo" Header="Demo (simulated meter)" IsCheckable="True" Click="Demo_Click"/>
+          <MenuItem Header="Settings" Click="Settings_Click"/>
+          <MenuItem Header="Help" InputGestureText="F1" Click="Help_Click"/>
+          <Separator/>
+          <MenuItem Header="Close" InputGestureText="Alt+F4" Click="Close_Click"/>
+        </ContextMenu>
+      </Border.ContextMenu>
+      <Viewbox x:Name="StageBox" Margin="40" Stretch="Uniform">
+        <Grid Width="502" Height="342">
+          <!-- bezel + shadow (separate, so a redraw of the screen does not redo the shadow) -->
+          <Border x:Name="Bezel" CornerRadius="10" Background="#050506" BorderBrush="#2A2D33" BorderThickness="1">
+            <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="12" Opacity="0.55"/></Border.Effect>
+          </Border>
+
+          <!-- The DM40 screen, 480 x 320 like the meter -->
+          <Canvas x:Name="Screen" Width="480" Height="320" Background="{StaticResource ScrBg}" ClipToBounds="True"
+                  TextElement.FontFamily="{StaticResource MeterFont}" TextElement.Foreground="{StaticResource ScrText}">
+            <Canvas.Clip><RectangleGeometry Rect="0,0,480,320" RadiusX="6" RadiusY="6"/></Canvas.Clip>
+
+            <!-- status bar -->
+            <TextBlock x:Name="SbAuto" Canvas.Left="8" Canvas.Top="2" FontSize="25"/>
+            <Button x:Name="BtnRun" Style="{StaticResource ScreenBtn}" Canvas.Left="76" Canvas.Top="1" Height="32" MinWidth="70" Padding="6,0"
+                    ToolTip="RUN/HOLD: click to switch HOLD on the meter on or off" Click="Hold_Click">
+              <TextBlock x:Name="SbRun" FontSize="25"/>
+            </Button>
+            <TextBlock x:Name="SbTime" Canvas.Left="158" Canvas.Top="2" FontSize="25" Text="00:00:00"
+                       Typography.NumeralAlignment="Tabular"/>
+            <Button x:Name="BtnLink" Style="{StaticResource ScreenBtn}" Canvas.Left="254" Canvas.Top="1" Width="28" Height="32"
+                    ToolTip="Bluetooth: blue = readings are coming in. Click for connection and log." Click="Link_Click">
+              <Path x:Name="SbLink" Width="11" Height="17" Stretch="Uniform"
+                    Data="M3 7l10 10-5 5V2l5 5L3 17" Stroke="#555B66" StrokeThickness="2" StrokeLineJoin="Round"/>
+            </Button>
+            <Button x:Name="BtnMute" Style="{StaticResource ScreenBtn}" Canvas.Left="286" Canvas.Top="1" Width="32" Height="32"
+                    AutomationProperties.Name="Sound" ToolTip="App sound on/off (M)" Click="Mute_Click">
+              <TextBlock x:Name="MuteIcon" FontFamily="{StaticResource Icons}" Text="&#xE767;" FontSize="19"/>
+            </Button>
+            <Button x:Name="BtnChromeless" Style="{StaticResource ScreenBtn}" Canvas.Left="320" Canvas.Top="1" Width="32" Height="32"
+                    AutomationProperties.Name="Screen only" Click="Chromeless_Click"
+                    ToolTip="Screen only: hide the title bar (F11, or double-click the screen). Right-click the screen for more.">
+              <TextBlock x:Name="ChromelessIcon" FontFamily="{StaticResource Icons}" Text="&#xE73F;" FontSize="17"/>
+            </Button>
+            <Button x:Name="BtnSettings" Style="{StaticResource ScreenBtn}" Canvas.Left="354" Canvas.Top="1" Width="32" Height="32"
+                    AutomationProperties.Name="Settings" ToolTip="Settings (Esc closes)" Click="Settings_Click">
+              <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE713;" FontSize="19"/>
+            </Button>
+            <Button x:Name="BtnHelp" Style="{StaticResource ScreenBtn}" Canvas.Left="388" Canvas.Top="1" Width="32" Height="32"
+                    AutomationProperties.Name="Help" ToolTip="Help: features and keys (F1)" Click="Help_Click">
+              <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE897;" FontSize="19"/>
+            </Button>
+            <Border Canvas.Left="430" Canvas.Top="7" Width="40" Height="20" BorderBrush="#DDD" BorderThickness="2" CornerRadius="3" Padding="1">
+              <UniformGrid x:Name="SbBatt" Rows="1" Columns="5">
+                <Rectangle Margin="1" RadiusX="1" RadiusY="1"/>
+                <Rectangle Margin="1" RadiusX="1" RadiusY="1"/>
+                <Rectangle Margin="1" RadiusX="1" RadiusY="1"/>
+                <Rectangle Margin="1" RadiusX="1" RadiusY="1"/>
+                <Rectangle Margin="1" RadiusX="1" RadiusY="1"/>
+              </UniformGrid>
+            </Border>
+            <Rectangle Canvas.Left="470" Canvas.Top="13" Width="3" Height="8" Fill="#DDD" RadiusX="1" RadiusY="1"/>
+
+            <!-- Aux1 (top left) and Aux2 (top right), small, like the meter (manual 2.2.3) -->
+            <TextBlock x:Name="Aux1" Canvas.Left="96" Canvas.Top="28" FontSize="22" Typography.NumeralAlignment="Tabular"
+                       Foreground="{StaticResource Orange}"/>
+            <TextBlock x:Name="Aux2" Canvas.Left="226" Canvas.Top="28" Width="192" TextAlignment="Right" FontSize="22"
+                       Typography.NumeralAlignment="Tabular" Foreground="{StaticResource Orange}"/>
+
+            <!-- main reading: shrinks to fit when the text is wide. Click = record, hold 1 s = clear records. -->
+            <Grid x:Name="DigitsBox" Canvas.Left="0" Canvas.Top="58" Width="418" Height="90" Background="Transparent" Cursor="Hand"
+                  ToolTip="Click: store the value in the slots below (max. 5). Hold for 1 second: clear all. Double-click: screen only."
+                  MouseLeftButtonDown="Digits_Down" MouseLeftButtonUp="Digits_Up" MouseMove="Digits_Move" LostMouseCapture="Digits_LostCapture">
+              <Viewbox HorizontalAlignment="Right" VerticalAlignment="Center" StretchDirection="DownOnly" MaxWidth="410">
+                <TextBlock x:Name="Digits" Text="-----" FontSize="124" FontWeight="SemiBold" FontStretch="Condensed"
+                           Foreground="{StaticResource Grey}" Typography.NumeralAlignment="Tabular"
+                           LineStackingStrategy="BlockLineHeight" LineHeight="104" Margin="0,8,0,-8"/>
+              </Viewbox>
+            </Grid>
+            <StackPanel Canvas.Left="420" Canvas.Top="68" Width="52">
+              <Path x:Name="Coupling" Height="14" Width="26" Margin="0,4" Stretch="Uniform" StrokeThickness="2"
+                    StrokeLineJoin="Round" Stroke="{StaticResource Orange}" HorizontalAlignment="Center"/>
+              <TextBlock x:Name="Unit" FontSize="34" FontWeight="SemiBold" FontStretch="Condensed"
+                         Foreground="{StaticResource Orange}" HorizontalAlignment="Center"/>
+            </StackPanel>
+
+            <!-- data record (5 slots, filled by clicking the reading) / SHORT -->
+            <Grid Canvas.Left="6" Canvas.Top="150" Width="468" Height="18">
+              <UniformGrid x:Name="Blocks" Rows="1" Columns="5">
+                <UniformGrid.Resources>
+                  <Style TargetType="Border">
+                    <Setter Property="Margin" Value="0,0,6,0"/>
+                    <Setter Property="CornerRadius" Value="2"/>
+                    <Setter Property="Background" Value="{StaticResource ScrTile}"/>
+                  </Style>
+                  <Style TargetType="TextBlock" BasedOn="{StaticResource Small}">
+                    <Setter Property="FontSize" Value="12"/>
+                    <Setter Property="HorizontalAlignment" Value="Center"/>
+                    <Setter Property="VerticalAlignment" Value="Center"/>
+                  </Style>
+                </UniformGrid.Resources>
+                <Border><TextBlock/></Border>
+                <Border><TextBlock/></Border>
+                <Border><TextBlock/></Border>
+                <Border><TextBlock/></Border>
+                <Border Margin="0"><TextBlock/></Border>
+              </UniformGrid>
+              <Border x:Name="ShortBand" Background="#23A447" CornerRadius="3" Visibility="Collapsed">
+                <TextBlock Text="S H O R T" FontSize="16" FontWeight="Bold" Foreground="White"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+            </Grid>
+
+            <!-- chart row: axis, chart, statistics -->
+            <Grid Canvas.Left="2" Canvas.Top="174" Width="76" Height="100">
+              <TextBlock x:Name="AxMax" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Top" Text="—"/>
+              <Button Style="{StaticResource ScreenBtn}" VerticalAlignment="Top" Margin="0,20,0,0"
+                      HorizontalContentAlignment="Stretch" ToolTip="Time scale: click to change (160 / 320 / 640 mS per division)" Click="ChartDiv_Click">
+                <Border Background="{StaticResource ScrTile}" CornerRadius="3" Width="76" Padding="0,2">
+                  <TextBlock x:Name="AxRate" Style="{StaticResource Small}" HorizontalAlignment="Center" Text="— /div"/>
+                </Border>
+              </Button>
+              <TextBlock x:Name="AxMid" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,44,0,0" Text="—"/>
+              <TextBlock x:Name="AxMin" Style="{StaticResource Small}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Text="—"/>
+            </Grid>
+            <Border Canvas.Left="80" Canvas.Top="176" Width="320" Height="96" BorderBrush="#8D929A" BorderThickness="1">
+              <ui:ChartView x:Name="Chart"/>
+            </Border>
+            <StackPanel Canvas.Left="404" Canvas.Top="174" Width="72">
+              <TextBlock Style="{StaticResource Small}" Text="MAX:"/>
+              <TextBlock x:Name="StMax" Style="{StaticResource Small}" HorizontalAlignment="Right" Text="—"/>
+              <Button x:Name="BtnRel" Style="{StaticResource ScreenBtn}" Margin="-3,8,-3,0" Padding="3,2"
+                      HorizontalContentAlignment="Stretch" ToolTip="REL: click to switch REL on the meter on or off" Click="Rel_Click">
+                <Grid Width="72">
+                  <!-- the REL reference value (a fixed zero per function while REL is off) -->
+                  <StackPanel>
+                    <TextBlock Style="{StaticResource Small}" Text="REL:"/>
+                    <TextBlock x:Name="StRel" Style="{StaticResource Small}" HorizontalAlignment="Right" Text="—"/>
+                  </StackPanel>
+                </Grid>
+              </Button>
+              <TextBlock Style="{StaticResource Small}" Text="MIN:" Margin="0,8,0,0"/>
+              <TextBlock x:Name="StMin" Style="{StaticResource Small}" HorizontalAlignment="Right" Text="—"/>
+            </StackPanel>
+
+            <!-- DEMO badge while the simulated meter runs; click stops the demo -->
+            <Button x:Name="DemoBadge" Style="{StaticResource ScreenBtn}" Canvas.Left="83" Canvas.Top="179" Visibility="Collapsed"
+                    ToolTip="Demo: a simulated meter. Click to stop the demo." Click="Demo_Click">
+              <Border Background="#FFD400" CornerRadius="3" Padding="6,1">
+                <TextBlock Text="DEMO" FontSize="13" FontWeight="Bold" Foreground="Black"/>
+              </Border>
+            </Button>
+
+            <!-- Searching for the meter (shown while there is no connection): progress, hints,
+                 and, less prominent, the demo and the connection settings -->
+            <Border x:Name="NoMeter" Canvas.Left="6" Canvas.Top="38" Width="468" Height="238" CornerRadius="6"
+                    Background="#0E1013" BorderBrush="#3A3E46" BorderThickness="1" Visibility="Collapsed">
+              <StackPanel VerticalAlignment="Center" Margin="24,0">
+                <TextBlock x:Name="NoMeterTitle" Text="Looking for the meter…" FontSize="28" FontWeight="SemiBold"/>
+                <ProgressBar x:Name="NoMeterProgress" IsIndeterminate="True" Height="4" Margin="0,10,0,0"/>
+                <TextBlock x:Name="NoMeterStatus" Style="{StaticResource Small}" Margin="0,10,0,0" FontSize="12.5"
+                           TextWrapping="Wrap" Foreground="{StaticResource Grey}"/>
+                <TextBlock Margin="0,8,0,0" FontSize="13" TextWrapping="Wrap" Foreground="{StaticResource Grey}"
+                           Text="Pair the meter in Windows (C-0-ATK-DM40-…), put it on its multimeter page and close the phone app."/>
+                <StackPanel Orientation="Horizontal" Margin="-2,14,0,0" Height="30">
+                  <Button Style="{StaticResource MeterTab}" FontSize="14" Width="130"
+                          Content="Try the demo" ToolTip="Run the app with a simulated meter" Click="Demo_Click"/>
+                  <Button Style="{StaticResource MeterTab}" FontSize="14" Width="130"
+                          Content="Connection…" ToolTip="Connection status, port and log" Click="Link_Click"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+
+            <!-- function keys -->
+            <UniformGrid x:Name="Tabs" Canvas.Left="1" Canvas.Top="280" Width="478" Height="40" Rows="1" Columns="6">
+              <Button Style="{StaticResource MeterTab}" Tag="0" Click="Tab_Click" ToolTip="Voltage (again: DC/AC)">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="V"/>
+                  <Path x:Name="TabVSym" Data="{StaticResource DcGeo}" Width="20" Height="10" Stretch="Uniform" Stroke="{StaticResource ScrText}" StrokeThickness="2" Margin="3,0,0,0"/>
+                </StackPanel>
+              </Button>
+              <Button Style="{StaticResource MeterTab}" Tag="1" Click="Tab_Click" ToolTip="Current (again: DC/AC)">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="A"/>
+                  <Path x:Name="TabASym" Data="{StaticResource DcGeo}" Width="20" Height="10" Stretch="Uniform" Stroke="{StaticResource ScrText}" StrokeThickness="2" Margin="3,0,0,0"/>
+                </StackPanel>
+              </Button>
+              <Button Style="{StaticResource MeterTab}" Tag="2" Click="Tab_Click" ToolTip="Resistance" Content="Ω"/>
+              <Button Style="{StaticResource MeterTab}" Tag="3" Click="Tab_Click" ToolTip="Capacitance">
+                <Path Data="M1 10h10M19 10h10M11 2v16M19 2v16" Width="26" Height="18" Stretch="Uniform"
+                      Stroke="{StaticResource ScrText}" StrokeThickness="2.4"/>
+              </Button>
+              <Button Style="{StaticResource MeterTab}" Tag="4" Click="Tab_Click" ToolTip="Diode / continuity (again: switch)">
+                <Canvas Width="44" Height="20">
+                  <Path Data="M1 10h6M7 3v14l11-7zM18 3v14M18 10h4" Stroke="{StaticResource ScrText}" Fill="{StaticResource ScrText}"
+                        StrokeThickness="2" StrokeLineJoin="Round"/>
+                  <Path Data="M28 7a4 4 0 0 1 0 6M32 4a8 8 0 0 1 0 12M36 1a12 12 0 0 1 0 18" Stroke="{StaticResource ScrText}" StrokeThickness="2"/>
+                </Canvas>
+              </Button>
+              <Button Style="{StaticResource MeterTab}" Tag="5" Click="Tab_Click" ToolTip="Frequency / temperature (again: switch)" Content="Hz °C"/>
+            </UniformGrid>
+          </Canvas>
+        </Grid>
+      </Viewbox>
+    </Border>
+
+    <!-- ============ Settings pane: tabs instead of one long list ============ -->
+    <Border x:Name="SettingsPane" Grid.Column="1" Width="380" Visibility="Collapsed"
+            Background="{DynamicResource LayerFillColorDefaultBrush}"
+            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1,0,0,0">
+      <Grid>
+      <DockPanel x:Name="SettingsContent" Margin="20,14,20,16">
+        <DockPanel DockPanel.Dock="Top">
+          <Button DockPanel.Dock="Right" AutomationProperties.Name="Close settings" ToolTip="Close (Esc)" Click="CloseSettings_Click" Padding="8,4">
+            <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE711;" FontSize="12"/>
+          </Button>
+          <TextBlock Text="Settings" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </DockPanel>
+
+        <TabControl x:Name="SettingsTabs" Margin="0,10,0,0" Background="Transparent"
+                    ItemContainerStyle="{StaticResource PaneTab}">
+          <!-- Sound -->
+          <TabItem Header="Sound">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+              <StackPanel>
+                <DockPanel Style="{StaticResource Label}"><TextBlock Text="Beep in"/></DockPanel>
+                <ComboBox x:Name="BeepIn" HorizontalAlignment="Stretch" SelectionChanged="Setting_Changed">
+                  <ComboBoxItem Tag="cont" Content="Continuity only"/>
+                  <ComboBoxItem Tag="cont+diode" Content="Continuity + short in diode mode"/>
+                  <ComboBoxItem Tag="never" Content="Never"/>
+                </ComboBox>
+
+                <DockPanel Style="{StaticResource Label}"><TextBlock Text="Continuity threshold"/><TextBlock x:Name="ThresholdV" DockPanel.Dock="Right"/></DockPanel>
+                <Slider x:Name="Threshold" Minimum="1" Maximum="200" SmallChange="1" LargeChange="10" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="Setting_Changed"/>
+
+                <DockPanel Style="{StaticResource Label}"><TextBlock Text="Pitch"/><TextBlock x:Name="FreqV" DockPanel.Dock="Right"/></DockPanel>
+                <Slider x:Name="Freq" Minimum="150" Maximum="1250" SmallChange="10" LargeChange="100" IsSnapToTickEnabled="True" TickFrequency="10" ValueChanged="Setting_Changed"/>
+                <CheckBox x:Name="Variable" Margin="0,8,0,0" Content="Pitch rises as the resistance falls" Click="Setting_Changed"/>
+
+                <DockPanel Style="{StaticResource Label}"><TextBlock Text="Sound"/></DockPanel>
+                <ComboBox x:Name="Wave" HorizontalAlignment="Stretch" SelectionChanged="Setting_Changed">
+                  <ComboBoxItem Tag="square" Content="Square (sharp, loud)"/>
+                  <ComboBoxItem Tag="sawtooth" Content="Sawtooth (raspy)"/>
+                  <ComboBoxItem Tag="triangle" Content="Triangle (softer)"/>
+                  <ComboBoxItem Tag="sine" Content="Sine (soft, pure)"/>
+                </ComboBox>
+
+                <DockPanel Style="{StaticResource Label}"><TextBlock Text="Volume"/><TextBlock x:Name="VolV" DockPanel.Dock="Right"/></DockPanel>
+                <Slider x:Name="Vol" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" IsSnapToTickEnabled="True" TickFrequency="1" ValueChanged="Setting_Changed"/>
+
+                <DockPanel Style="{StaticResource Label}"><TextBlock Text="Hold time"/><TextBlock x:Name="HoldV" DockPanel.Dock="Right"/></DockPanel>
+                <Slider x:Name="HoldMs" Minimum="0" Maximum="1000" SmallChange="10" LargeChange="50" IsSnapToTickEnabled="True" TickFrequency="10" ValueChanged="Setting_Changed"/>
+
+                <Button Content="Test tone" HorizontalAlignment="Stretch" Margin="0,14,0,0" Click="Test_Click"/>
+
+                <!-- Section: flashing on a beep (the colour belongs to the checkbox) -->
+                <TextBlock Style="{StaticResource Section}" Text="Flash on a beep"/>
+                <Border Style="{StaticResource Card}">
+                  <StackPanel>
+                    <CheckBox x:Name="Flash" Content="Flash the window during the beep" Click="Setting_Changed"/>
+                    <DockPanel x:Name="FlashColorPanel" Margin="28,10,0,0" LastChildFill="False">
+                      <TextBlock Text="Colour" VerticalAlignment="Center"/>
+                      <!-- the current colour; click opens the Windows colour dialog -->
+                      <Button x:Name="FlashColorBtn" DockPanel.Dock="Right" Padding="8,4" Click="FlashColor_Click"
+                              AutomationProperties.Name="Choose flash colour" ToolTip="Choose a colour">
+                        <StackPanel Orientation="Horizontal">
+                          <Border x:Name="FlashSwatch" Width="26" Height="18" CornerRadius="3" Margin="0,0,8,0"
+                                  BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1"/>
+                          <TextBlock Text="Choose…" VerticalAlignment="Center"/>
+                        </StackPanel>
+                      </Button>
+                    </DockPanel>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </TabItem>
+
+          <!-- Connection: status, port, log -->
+          <TabItem x:Name="ConnTab" Header="Connection">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Top">
+                <Border Margin="0,12,0,0" Padding="12,10" CornerRadius="6"
+                        Background="{DynamicResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                  <DockPanel>
+                    <Ellipse x:Name="ConnDot" Width="10" Height="10" Fill="Gray" Margin="0,4,10,0" VerticalAlignment="Top"/>
+                    <TextBlock x:Name="ConnText" Text="Starting…" TextWrapping="Wrap"/>
+                  </DockPanel>
+                </Border>
+
+                <DockPanel Style="{StaticResource Label}"><TextBlock Text="Port"/></DockPanel>
+                <ComboBox x:Name="PortPick" HorizontalAlignment="Stretch" SelectionChanged="Setting_Changed"/>
+
+                <DockPanel Style="{StaticResource Label}"><TextBlock Text="Poll interval"/><TextBlock x:Name="PollV" DockPanel.Dock="Right"/></DockPanel>
+                <Slider x:Name="Poll" Minimum="0" Maximum="500" SmallChange="10" LargeChange="50" IsSnapToTickEnabled="True" TickFrequency="10" ValueChanged="Setting_Changed"/>
+
+                <Button x:Name="ReconnectBtn" Content="Reconnect" HorizontalAlignment="Stretch" Margin="0,14,0,0" Click="Reconnect_Click"/>
+                <Button x:Name="DemoBtn" Content="Try the demo (simulated meter)" HorizontalAlignment="Stretch" Margin="0,8,0,0" Click="Demo_Click"/>
+
+                <DockPanel Style="{StaticResource Label}"><TextBlock Text="Log"/></DockPanel>
+              </StackPanel>
+              <ListBox x:Name="LogList" MinHeight="120" FontFamily="Consolas" FontSize="11.5"
+                       VirtualizingPanel.IsVirtualizing="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                <ListBox.ItemContainerStyle>
+                  <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+                    <Setter Property="Padding" Value="6,1"/>
+                    <Setter Property="Margin" Value="0"/>
+                    <Setter Property="MinHeight" Value="0"/>
+                  </Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding Text}" Foreground="{Binding Brush}" TextWrapping="Wrap"/>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+                <ListBox.ContextMenu>
+                  <ContextMenu>
+                    <MenuItem Header="Copy log" Click="CopyLog_Click"/>
+                    <MenuItem Header="Clear log" Click="ClearLog_Click"/>
+                  </ContextMenu>
+                </ListBox.ContextMenu>
+              </ListBox>
+            </DockPanel>
+          </TabItem>
+        </TabControl>
+      </DockPanel>
+
+      <!-- Help: short explanation of the features and keys -->
+      <DockPanel x:Name="HelpContent" Margin="20,14,20,16" Visibility="Collapsed">
+        <DockPanel DockPanel.Dock="Top">
+          <Button DockPanel.Dock="Right" AutomationProperties.Name="Close help" ToolTip="Close (Esc)" Click="CloseSettings_Click" Padding="8,4">
+            <TextBlock FontFamily="{StaticResource Icons}" Text="&#xE711;" FontSize="12"/>
+          </Button>
+          <TextBlock Text="Help" FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center"/>
+        </DockPanel>
+        <TabControl x:Name="HelpTabs" Margin="0,10,0,0" Background="Transparent"
+                    ItemContainerStyle="{StaticResource PaneTab}">
+        <TabItem Header="Help">
+        <ScrollViewer Margin="0,4,0,0" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+          <StackPanel>
+            <StackPanel.Resources>
+              <Style TargetType="TextBlock">
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="Margin" Value="0,0,0,6"/>
+              </Style>
+              <!-- a key cap in the keys table -->
+              <Style x:Key="KeyCap" TargetType="Border">
+                <Setter Property="Padding" Value="6,1"/>
+                <Setter Property="Margin" Value="0,0,12,6"/>
+                <Setter Property="CornerRadius" Value="4"/>
+                <Setter Property="HorizontalAlignment" Value="Left"/>
+                <Setter Property="VerticalAlignment" Value="Top"/>
+                <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}"/>
+                <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}"/>
+                <Setter Property="BorderThickness" Value="1"/>
+              </Style>
+            </StackPanel.Resources>
+
+            <TextBlock Style="{StaticResource Section}" Text="On the screen"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="The screen works like the meter's; these parts can be clicked:"/>
+                <TextBlock Text="• RUN/HOLD and REL: switch HOLD / REL on the meter."/>
+                <TextBlock Text="• Function keys: choose the function; again switches DC/AC, diode/continuity or Hz/°C."/>
+                <TextBlock Text="• Time scale (… mS/div): 160, 320 or 640 mS per division."/>
+                <TextBlock Text="• Reading: store it in the 5 slots below. Hold 1 s: clear them."/>
+                <TextBlock Text="• Bluetooth icon (blue = readings arrive): connection and log."/>
+                <TextBlock Margin="0" Text="• Speaker, screen only, settings, help."/>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="Keys"/>
+            <Border Style="{StaticResource Card}">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                  <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                </Grid.RowDefinitions>
+                <Border Style="{StaticResource KeyCap}"><TextBlock Margin="0" Text="M"/></Border>
+                <TextBlock Grid.Column="1" Text="App sound on/off"/>
+                <Border Grid.Row="1" Style="{StaticResource KeyCap}"><TextBlock Margin="0" Text="F11"/></Border>
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="Screen only (also: double-click the screen)"/>
+                <Border Grid.Row="2" Style="{StaticResource KeyCap}"><TextBlock Margin="0" Text="F1"/></Border>
+                <TextBlock Grid.Row="2" Grid.Column="1" Text="Help"/>
+                <Border Grid.Row="3" Style="{StaticResource KeyCap}"><TextBlock Margin="0" Text="Esc"/></Border>
+                <TextBlock Grid.Row="3" Grid.Column="1" Text="Close this pane"/>
+                <Border Grid.Row="4" Style="{StaticResource KeyCap}"><TextBlock Margin="0" Text="Right-click"/></Border>
+                <TextBlock Grid.Row="4" Grid.Column="1" Text="Screen only, always on top, demo, settings"/>
+                <Border Grid.Row="5" Style="{StaticResource KeyCap}" Margin="0,0,12,0"><TextBlock Margin="0" Text="Alt+F4"/></Border>
+                <TextBlock Grid.Row="5" Grid.Column="1" Margin="0" Text="Close the app"/>
+              </Grid>
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="The beep"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="In continuity mode the app beeps below the threshold (default 67 Ω, like the meter), shows SHORT and green digits, and can flash the window."/>
+                <TextBlock Text="Optionally also on a short (&lt; 50 mV) in diode mode. Never in other functions."/>
+                <TextBlock Margin="0" Text="Lower tones (500–1500 Hz) are often easier to hear with tinnitus. Hold time keeps the tone on a little longer for short contacts."/>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="Connecting"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock Text="Pair the meter in Windows (C-0-ATK-DM40-…), put it on its multimeter page and close the phone app. The app finds the port by itself."/>
+                <TextBlock Margin="0" Text="Works with the original firmware over Bluetooth. No meter? Try the demo (simulated meter; start with --demo to begin in it)."/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+        </TabItem>
+
+        <!-- About: version, author, credits -->
+        <TabItem x:Name="AboutTab" Header="About">
+        <ScrollViewer Margin="0,4,0,0" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+          <StackPanel>
+            <StackPanel.Resources>
+              <Style TargetType="TextBlock">
+                <Setter Property="TextWrapping" Value="Wrap"/>
+                <Setter Property="Margin" Value="0,0,0,6"/>
+              </Style>
+            </StackPanel.Resources>
+
+            <DockPanel Margin="2,18,0,4">
+              <Image Source="app.ico" Width="48" Height="48" Margin="0,0,14,0" VerticalAlignment="Top"/>
+              <StackPanel VerticalAlignment="Center">
+                <TextBlock Margin="0" Text="DM40 Companion" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock x:Name="AboutVersion" Margin="0,2,0,0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+              </StackPanel>
+            </DockPanel>
+
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+              <StackPanel>
+                <TextBlock Text="A live copy of the Alientek DM40 multimeter screen, with a clearly audible, configurable beep and a visual signal in continuity mode."/>
+                <TextBlock>Made by <Hyperlink NavigateUri="https://github.com/GietHub" RequestNavigate="Link_RequestNavigate">GietHub</Hyperlink> on GitHub.</TextBlock>
+                <TextBlock>Source code, updates and issues: <Hyperlink NavigateUri="https://github.com/GietHub/DM40Companion" RequestNavigate="Link_RequestNavigate">github.com/GietHub/DM40Companion</Hyperlink></TextBlock>
+                <TextBlock x:Name="AboutCopyright" Margin="0" Foreground="{DynamicResource TextFillColorSecondaryBrush}"/>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="Acknowledgements"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock>• Bluetooth protocol documented by the <Hyperlink NavigateUri="https://github.com/opendm40/opendm40" RequestNavigate="Link_RequestNavigate">opendm40</Hyperlink> project.</TextBlock>
+                <TextBlock>• Audio by <Hyperlink NavigateUri="https://github.com/naudio/NAudio" RequestNavigate="Link_RequestNavigate">NAudio</Hyperlink> (MIT license).</TextBlock>
+                <TextBlock>• Built with <Hyperlink NavigateUri="https://dotnet.microsoft.com/" RequestNavigate="Link_RequestNavigate">.NET</Hyperlink> and WPF (MIT license).</TextBlock>
+                <TextBlock>• Screen layout after the Alientek DM40 user manual.</TextBlock>
+                <TextBlock Margin="0">• Written together with <Hyperlink NavigateUri="https://claude.com/claude-code" RequestNavigate="Link_RequestNavigate">Claude Code</Hyperlink>, Anthropic's AI coding assistant.</TextBlock>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Style="{StaticResource Section}" Text="Details"/>
+            <Border Style="{StaticResource Card}">
+              <StackPanel>
+                <TextBlock x:Name="AboutRuntime"/>
+                <TextBlock>Settings: <Hyperlink Click="SettingsFolder_Click">open the settings folder</Hyperlink></TextBlock>
+                <TextBlock Margin="0" Text="Released under the MIT license. Not affiliated with or endorsed by Alientek."/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+        </TabItem>
+        </TabControl>
+      </DockPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>

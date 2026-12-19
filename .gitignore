@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.DotSettings.user
+TestResults/
+.claude/settings.local.json
