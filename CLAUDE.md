@@ -191,6 +191,10 @@ Source: https://github.com/opendm40/opendm40 `docs/bt-protocol.md` and
 - CLI: `dotnet build DM40Companion.slnx`, then `src/DM40Companion/bin/Debug/net10.0-windows/DM40Companion.exe`.
 - Without the meter: `DM40Companion.exe --demo` (launch profile "DM40Companion (demo, no meter)").
 - Tests: `dotnet test DM40Companion.slnx` (`AudioProbe` needs an audio device).
+- Release: bump `<Version>` in the csproj, `dotnet publish` as in the README
+  (self-contained single-file win-x64, ~65 MB), zip the exe + LICENSE as
+  `DM40Companion-<version>-win-x64.zip`, `gh release create v<version>`.
+  Repo: https://github.com/GietHub/DM40Companion.
 
 ## Not verified yet
 
