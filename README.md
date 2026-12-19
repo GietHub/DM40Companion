@@ -6,6 +6,15 @@ waveform and volume) and a visual signal.
 
 ![The app in screen-only mode (demo), stepping through volts, amps, ohms, capacitance, continuity (beeping on a short) and frequency](docs/demo.gif)
 
+## Download
+
+Get `DM40Companion-<version>-win-x64.zip` from the
+[latest release](https://github.com/GietHub/DM40Companion/releases/latest),
+unzip it and run `DM40Companion.exe`. No installation and no .NET needed.
+
+The exe is not code-signed, so on the first start Windows SmartScreen may
+say *Windows protected your PC*: click **More info**, then **Run anyway**.
+
 ## Features
 
 - Live meter screen: main reading, small readouts, chart, MIN/MAX, REL,
@@ -32,8 +41,7 @@ waveform and volume) and a visual signal.
 - An Alientek DM40 with Bluetooth, on the **original Alientek firmware** (tested
   with V2.6). Firmware with the same phone-app protocol (for example
   [opendm40](https://github.com/opendm40/opendm40)) should also work.
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0)
-  (or the SDK, to build it yourself).
+- To build it yourself: the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ## Use
 
@@ -84,6 +92,8 @@ Settings are stored in `%LOCALAPPDATA%\DM40Companion\settings.json`.
   `src/DM40Companion/bin/Debug/net10.0-windows/DM40Companion.exe`.
 - Without a meter: start with `--demo` to begin in the demo (launch profile
   **DM40Companion (demo, no meter)**).
+- Release exe (one self-contained file):
+  `dotnet publish src/DM40Companion/DM40Companion.csproj -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o publish`
 - Tests: `dotnet test DM40Companion.slnx`. One test plays a short tone and needs an
   audio device.
 
