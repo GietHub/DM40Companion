@@ -1,0 +1,11 @@
+{
+  "name": "DM40 Companion",
+  "short_name": "DM40",
+  "description": "A live copy of the Alientek DM40 multimeter screen, with a clearly audible beep in continuity mode.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1c1c1c",
+  "theme_color": "#1c1c1c",
+  "icons": [{ "src": "icon-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }]
+}

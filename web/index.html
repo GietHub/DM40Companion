@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#1c1c1c" />
+    <meta name="description" content="A live copy of the Alientek DM40 multimeter screen, with a clearly audible beep in continuity mode." />
+    <title>DM40 Companion</title>
+    <link rel="icon" href="./icon-256.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- ============ Stage: the meter screen, as large as the window allows ============ -->
+      <div id="stage" class="stage">
+        <button id="audioNotice" class="audio-notice" hidden>Sound is off until you click: click here to turn it on</button>
+        <div id="fit" class="fit">
+          <div id="bezel" class="bezel">
+            <div id="screen" class="screen">
+              <!-- status bar -->
+              <span id="sbAuto" class="sb" style="left: 8px"></span>
+              <button id="btnRun" class="sbtn sb" style="left: 76px; min-width: 70px" title="RUN/HOLD: click to switch HOLD on the meter on or off"><span id="sbRun"></span></button>
+              <span id="sbTime" class="sb tab-nums" style="left: 158px">00:00:00</span>
+              <button id="btnLink" class="sbtn icon" style="left: 254px; width: 28px" title="Bluetooth: blue = readings are coming in. Click for connection and log.">
+                <svg viewBox="0 0 16 24" width="11" height="17"><path id="sbLink" d="M3 7l10 10-5 5V2l5 5L3 17" fill="none" stroke-width="2" stroke-linejoin="round" /></svg>
+              </button>
+              <button id="btnMute" class="sbtn icon" style="left: 286px" title="App sound on/off (M)">
+                <svg viewBox="0 0 24 24" width="19" height="19"><path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" /><path id="muteWaves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><path id="muteX" d="M15 9l6 6M21 9l-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" hidden /></svg>
+              </button>
+              <button id="btnScreenOnly" class="sbtn icon" style="left: 320px" title="Screen only: full screen (F, or double-click the screen). Right-click the screen for more.">
+                <svg viewBox="0 0 24 24" width="17" height="17"><path id="screenOnlyPath" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" /></svg>
+              </button>
+              <button id="btnSettings" class="sbtn icon" style="left: 354px" title="Settings (Esc closes)">
+                <svg viewBox="0 0 24 24" width="19" height="19"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.48.48 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 0 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" /><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+              </button>
+              <button id="btnHelp" class="sbtn icon" style="left: 388px" title="Help: features and keys (F1)">
+                <svg viewBox="0 0 24 24" width="19" height="19"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M9.2 9.3a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2 1-1.2 1.9v.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /><circle cx="12" cy="17.3" r="1.1" fill="currentColor" /></svg>
+              </button>
+              <div class="batt"><div id="sbBatt"><i></i><i></i><i></i><i></i><i></i></div></div>
+              <div class="batt-tip"></div>
+
+              <!-- Aux1 (top left) and Aux2 (top right), small, like the meter (manual 2.2.3) -->
+              <div id="aux1" class="aux tab-nums" style="left: 96px"></div>
+              <div id="aux2" class="aux tab-nums" style="left: 226px; width: 192px; text-align: right"></div>
+
+              <!-- main reading. Click = record, hold 1 s = clear records, double-click = screen only. -->
+              <div id="digitsBox" class="digits-box" title="Click: store the value in the slots below (max. 5). Hold for 1 second: clear all. Double-click: screen only.">
+                <span id="digits" class="digits tab-nums">-----</span>
+              </div>
+              <div class="unit-col">
+                <svg id="coupling" class="coupling" viewBox="0 0 23 20" width="26" height="22"><path id="couplingPath" d="" fill="none" stroke-width="2" stroke-linejoin="round" /></svg>
+                <div id="unit" class="unit"></div>
+              </div>
+
+              <!-- data record (5 slots) / SHORT -->
+              <div class="records-row">
+                <div id="records" class="records"><span></span><span></span><span></span><span></span><span></span></div>
+                <div id="shortBand" class="short-band">S H O R T</div>
+              </div>
+
+              <!-- chart row: axis, chart, statistics -->
+              <div class="axis">
+                <span id="axMax" class="small ax-max">—</span>
+                <button id="btnDiv" class="sbtn div-btn" title="Time scale: click to change (160 / 320 / 640 mS per division)"><span id="axRate" class="small">— /div</span></button>
+                <span id="axMid" class="small ax-mid">—</span>
+                <span id="axMin" class="small ax-min">—</span>
+              </div>
+              <div class="chart-frame"><canvas id="chart"></canvas></div>
+              <div class="stats">
+                <div class="small">MAX:</div>
+                <div id="stMax" class="small right">—</div>
+                <button id="btnRel" class="sbtn rel-btn" title="REL: click to switch REL on the meter on or off">
+                  <div class="small">REL:</div>
+                  <div id="stRel" class="small right">—</div>
+                </button>
+                <div class="small" style="margin-top: 8px">MIN:</div>
+                <div id="stMin" class="small right">—</div>
+              </div>
+
+              <button id="demoBadge" class="sbtn demo-badge" title="Demo: a simulated meter. Click to stop the demo." hidden><span>DEMO</span></button>
+
+              <!-- No meter yet: connect, searching, or no Web Serial -->
+              <div id="noMeter" class="no-meter" hidden>
+                <div id="noMeterTitle" class="nm-title">Looking for the meter…</div>
+                <div id="noMeterProgress" class="progress"><i></i></div>
+                <div id="noMeterStatus" class="nm-status small"></div>
+                <div id="noMeterHint" class="nm-hint"></div>
+                <div class="nm-buttons">
+                  <button id="nmChoose" class="tile nm-primary">Choose port…</button>
+                  <button id="nmDemo" class="tile">Try the demo</button>
+                  <button id="nmConn" class="tile">Connection…</button>
+                </div>
+              </div>
+
+              <!-- function keys -->
+              <div id="tabs" class="tabs">
+                <button class="tile" data-tab="0" title="Voltage (again: DC/AC)">V<svg class="tab-sym" viewBox="0 0 20 12" width="20" height="12"><path id="tabVSym" d="" fill="none" stroke="currentColor" stroke-width="2" /></svg></button>
+                <button class="tile" data-tab="1" title="Current (again: DC/AC)">A<svg class="tab-sym" viewBox="0 0 20 12" width="20" height="12"><path id="tabASym" d="" fill="none" stroke="currentColor" stroke-width="2" /></svg></button>
+                <button class="tile" data-tab="2" title="Resistance">Ω</button>
+                <button class="tile" data-tab="3" title="Capacitance"><svg viewBox="0 0 30 20" width="26" height="18"><path d="M1 10h10M19 10h10M11 2v16M19 2v16" fill="none" stroke="currentColor" stroke-width="2.4" /></svg></button>
+                <button class="tile" data-tab="4" title="Diode / continuity (again: switch)"><svg viewBox="0 0 44 20" width="44" height="20"><path d="M1 10h6M7 3v14l11-7zM18 3v14M18 10h4" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" /><path d="M28 7a4 4 0 0 1 0 6M32 4a8 8 0 0 1 0 12M36 1a12 12 0 0 1 0 18" fill="none" stroke="currentColor" stroke-width="2" /></svg></button>
+                <button class="tile" data-tab="5" title="Frequency / temperature (again: switch)">Hz °C</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- right-click menu on the screen -->
+        <div id="menu" class="menu" hidden>
+          <button data-cmd="screenOnly"><span class="check"></span>Screen only (full screen)<kbd>F</kbd></button>
+          <button data-cmd="pip"><span class="check"></span>Always on top (pop-out window)<kbd>P</kbd></button>
+          <hr />
+          <button data-cmd="demo"><span class="check"></span>Demo (simulated meter)</button>
+          <button data-cmd="settings"><span class="check"></span>Settings</button>
+          <button data-cmd="help"><span class="check"></span>Help<kbd>F1</kbd></button>
+        </div>
+      </div>
+
+      <!-- ============ Side pane: settings or help ============ -->
+      <aside id="pane" class="pane" hidden>
+        <section id="settingsContent">
+          <header class="pane-head"><h2>Settings</h2><button class="close" data-close title="Close (Esc)">✕</button></header>
+          <nav class="pane-tabs" data-tabs="settings">
+            <button data-page="sound" class="active">Sound</button>
+            <button data-page="conn">Connection</button>
+          </nav>
+          <div class="pane-body" data-page="sound">
+            <label class="lbl">Beep in</label>
+            <select id="beepIn">
+              <option value="cont">Continuity only</option>
+              <option value="cont+diode">Continuity + short in diode mode</option>
+              <option value="never">Never</option>
+            </select>
+
+            <label class="lbl">Continuity threshold <output id="thresholdV"></output></label>
+            <input id="threshold" type="range" min="1" max="200" step="1" />
+
+            <label class="lbl">Pitch <output id="freqV"></output></label>
+            <input id="freq" type="range" min="150" max="1250" step="10" />
+            <label class="check-row"><input id="variable" type="checkbox" /> Pitch rises as the resistance falls</label>
+
+            <label class="lbl">Sound</label>
+            <select id="wave">
+              <option value="square">Square (sharp, loud)</option>
+              <option value="sawtooth">Sawtooth (raspy)</option>
+              <option value="triangle">Triangle (softer)</option>
+              <option value="sine">Sine (soft, pure)</option>
+            </select>
+
+            <label class="lbl">Volume <output id="volV"></output></label>
+            <input id="vol" type="range" min="0" max="100" step="1" />
+
+            <label class="lbl">Hold time <output id="holdV"></output></label>
+            <input id="hold" type="range" min="0" max="1000" step="10" />
+
+            <button id="testTone" class="wide">Test tone</button>
+
+            <h3>Flash on a beep</h3>
+            <div class="card">
+              <label class="check-row"><input id="flash" type="checkbox" /> Flash the window during the beep</label>
+              <label id="flashColorRow" class="color-row">Colour <input id="flashColor" type="color" /></label>
+            </div>
+          </div>
+
+          <div class="pane-body" data-page="conn" hidden>
+            <div class="card status-card"><span id="connDot" class="dot"></span><span id="connText">Starting…</span></div>
+
+            <label class="lbl">Port</label>
+            <div class="port-row">
+              <span id="portText" class="muted">No port chosen</span>
+              <button id="choosePort">Choose port…</button>
+            </div>
+
+            <label class="lbl">Poll interval <output id="pollV"></output></label>
+            <input id="poll" type="range" min="0" max="500" step="10" />
+
+            <button id="reconnect" class="wide">Reconnect</button>
+            <button id="demoBtn" class="wide">Try the demo (simulated meter)</button>
+
+            <p id="audioInfo" class="muted small-text"></p>
+
+            <label class="lbl">Log <span class="log-actions"><button id="copyLog" class="link">Copy</button> <button id="clearLog" class="link">Clear</button></span></label>
+            <div id="log" class="log"></div>
+          </div>
+        </section>
+
+        <section id="helpContent" hidden>
+          <header class="pane-head"><h2>Help</h2><button class="close" data-close title="Close (Esc)">✕</button></header>
+          <nav class="pane-tabs" data-tabs="help">
+            <button data-page="help" class="active">Help</button>
+            <button data-page="about">About</button>
+          </nav>
+          <div class="pane-body prose" data-page="help">
+            <h3>On the screen</h3>
+            <div class="card">
+              <p>The screen works like the meter's; these parts can be clicked:</p>
+              <p>• RUN/HOLD and REL: switch HOLD / REL on the meter.</p>
+              <p>• Function keys: choose the function; again switches DC/AC, diode/continuity or Hz/°C.</p>
+              <p>• Time scale (… mS/div): 160, 320 or 640 mS per division.</p>
+              <p>• Reading: store it in the 5 slots below. Hold 1 s: clear them.</p>
+              <p>• Bluetooth icon (blue = readings arrive): connection and log.</p>
+              <p>• Speaker, screen only, settings, help.</p>
+            </div>
+
+            <h3>Keys</h3>
+            <div class="card keys">
+              <kbd>M</kbd><span>App sound on/off</span>
+              <kbd>F</kbd><span>Screen only: full screen (also: double-click the screen)</span>
+              <kbd>P</kbd><span>Always on top: the screen in a small pop-out window</span>
+              <kbd>F1</kbd><span>Help</span>
+              <kbd>Esc</kbd><span>Close this pane</span>
+              <kbd>Right-click</kbd><span>Screen only, always on top, demo, settings</span>
+            </div>
+
+            <h3>The beep</h3>
+            <div class="card">
+              <p>In continuity mode the app beeps below the threshold (default 67 Ω, like the meter), shows SHORT and green digits, and can flash the window.</p>
+              <p>Optionally also on a short (&lt; 50 mV) in diode mode. Never in other functions.</p>
+              <p>Lower tones (500–1500 Hz) are often easier to hear with tinnitus. Hold time keeps the tone on a little longer for short contacts.</p>
+              <p>Browsers only play sound after you click or press a key on the page: click the screen once.</p>
+            </div>
+
+            <h3>Connecting</h3>
+            <div class="card">
+              <p>Needs Chrome or Edge on a computer (Web Serial). Pair the meter in your system's Bluetooth settings (<code>C-0-ATK-DM40-…</code>), put it on its multimeter page and close the phone app.</p>
+              <p>Then click <b>Choose port…</b> and pick the meter's port. On Windows the meter has two COM ports; only the outgoing one answers. If the app says "No answer from a DM40", choose the other one. The port is remembered for the next visit.</p>
+              <p>Keep this tab open: readings and beeps continue while it is in the background.</p>
+              <p>No meter? Try the demo (or open the page with <code>?demo</code>).</p>
+            </div>
+          </div>
+
+          <div class="pane-body prose" data-page="about" hidden>
+            <div class="about-head">
+              <img src="./icon-256.png" width="48" height="48" alt="" />
+              <div><div class="about-title">DM40 Companion</div><div id="aboutVersion" class="muted"></div></div>
+            </div>
+            <div class="card">
+              <p>A live copy of the Alientek DM40 multimeter screen, with a clearly audible, configurable beep and a visual signal in continuity mode.</p>
+              <p>Made by <a href="https://github.com/GietHub" target="_blank" rel="noopener">GietHub</a> on GitHub.</p>
+              <p>Source code, the Windows app, updates and issues: <a href="https://github.com/GietHub/DM40Companion" target="_blank" rel="noopener">github.com/GietHub/DM40Companion</a></p>
+            </div>
+            <h3>Acknowledgements</h3>
+            <div class="card">
+              <p>• Bluetooth protocol documented by the <a href="https://github.com/opendm40/opendm40" target="_blank" rel="noopener">opendm40</a> project.</p>
+              <p>• Built with <a href="https://vite.dev/" target="_blank" rel="noopener">Vite</a> and TypeScript (MIT license).</p>
+              <p>• Screen layout after the Alientek DM40 user manual.</p>
+              <p>• Written together with <a href="https://claude.com/claude-code" target="_blank" rel="noopener">Claude Code</a>, Anthropic's AI coding assistant.</p>
+            </div>
+            <h3>Details</h3>
+            <div class="card">
+              <p id="aboutRuntime"></p>
+              <p>Settings are kept in this browser only.</p>
+              <p>Released under the MIT license. Not affiliated with or endorsed by Alientek.</p>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

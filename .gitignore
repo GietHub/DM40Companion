@@ -7,3 +7,5 @@ obj/
 TestResults/
 .claude/settings.local.json
 publish/
+node_modules/
+web/dist/
